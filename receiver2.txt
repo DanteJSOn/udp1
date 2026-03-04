@@ -1,0 +1,58 @@
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.util.TreeMap;
+import java.util.Map;
+
+public class Receiver {
+
+    public Receiver() throws Exception {
+        DatagramSocket socket = new DatagramSocket(2020);
+        System.out.println("Receiver (Counter) is running on Fedora Clone...");
+
+        byte[] buffer = new byte[1500];
+
+        // --- RECEPCIÓN DEL MENSAJE ---
+        DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
+        socket.receive(packet);
+
+        String message = new String(buffer).trim();
+        System.out.println("Received string: " + message);
+
+        // --- LÓGICA DE CONTEO DE CARACTERES ---
+        // Usamos TreeMap para que los resultados salgan ordenados (a, b, c...)
+        Map<Character, Integer> counts = new TreeMap<>();
+        for (char c : message.toCharArray()) {
+            counts.put(c, counts.getOrDefault(c, 0) + 1);
+        }
+
+        // Construir la cadena de respuesta: "a:2, b:4, c:1..."
+        StringBuilder result = new StringBuilder();
+        for (Map.Entry<Character, Integer> entry : counts.entrySet()) {
+            if (result.length() > 0) result.append(", ");
+            result.append(entry.getKey()).append(":").append(entry.getValue());
+        }
+
+        String finalResponse = result.toString();
+
+        // --- ENVÍO DE RESPUESTA ---
+        byte[] responseBuffer = finalResponse.getBytes();
+        DatagramPacket responsePacket = new DatagramPacket(
+            responseBuffer, 
+            responseBuffer.length, 
+            packet.getAddress(), 
+            packet.getPort()
+        );
+
+        socket.send(responsePacket);
+        System.out.println("Sent counts: " + finalResponse);
+    }
+
+    public static void main(String[] args) {
+        try {
+            new Receiver();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
